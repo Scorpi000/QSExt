@@ -144,6 +144,18 @@ class TestIDMappingFactorDB(unittest.TestCase):
         pd.testing.assert_series_equal(result["Y"], self.native["A"], check_names=False, check_dtype=False)
         self.assertTrue(result["MISSING"].isna().all())
 
+    def test_numeric_factor_with_unmapped_ids_multiplies_after_cache_read(self):
+        ids = ["X", "Y", "MISSING"]
+        factor = self.table.getFactor("close") * 2.0
+        with FeatherFactorCache(args={"DTRuler": self.dates}) as cache:
+            with FactorContext(DTRuler=self.dates, SectionIDs=ids, DataCache=cache), Engine(args={"IOConcurrentNum": 1}):
+                result = factor.readData(ids, self.dates)
+        expected = pd.DataFrame(
+            {"X": self.native["A"] * 2, "Y": self.native["A"] * 2, "MISSING": float("nan")},
+            index=self.dates,
+        )
+        pd.testing.assert_frame_equal(result, expected, check_dtype=False, check_index_type=False)
+
     def test_factor_values_configured_as_ids_are_converted(self):
         related = pd.DataFrame(
             [["A"], ["A"], ["A"]], index=self.dates, columns=["B"]

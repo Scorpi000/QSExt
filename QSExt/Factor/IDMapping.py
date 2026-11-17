@@ -264,6 +264,10 @@ class IDMappingFactorTable(FactorTable):
                     if (native_id is not None) and (native_id in native.columns):
                         external[external_id] = native[native_id]
                 result[factor_name] = external
+        factor_types = self.SourceTable.getFactorMetaData(factor_names, key="DataType")
+        for factor_name in factor_names:
+            if factor_types.loc[factor_name] == "double":
+                result[factor_name] = result[factor_name].astype(float)
         for factor_name, value_mapping in self._QSArgs.IDValueMappings.items():
             if factor_name in factor_names:
                 frame = result[factor_name]
