@@ -59,6 +59,18 @@ class IDMapping(__QS_Object__):
     def _externalValueCandidates(self, native_id, idt=None) -> list[str]:
         return self._reverseMapping().get(native_id, [])
 
+    def isValid(self, external_id: str, idt) -> bool:
+        """检查外部 ID 在指定时点是否有效。
+
+        Args:
+            external_id: 外部证券 ID。
+            idt: 查询时点。
+
+        Returns:
+            是否有效。静态映射默认始终有效。
+        """
+        return True
+
     def resolve(self, ids: Optional[List[str]]) -> Optional[IDMappingRequest]:
         if ids is None:
             return None
@@ -81,15 +93,14 @@ class IDMapping(__QS_Object__):
             raise __QS_Error__(f"ID映射 '{self.Args.Name}' 缺少 {len(missing)} 个ID: {sample}{suffix}")
         return IDMappingRequest(list(ids), native_ids, external_to_native)
 
-    def toExternal(self, native_ids: List[str]) -> List[str]:
-        reverse: dict[str, list[str]] = {}
-        for external_id, native_id in self._mapping().items():
-            reverse.setdefault(native_id, []).append(external_id)
+    def toExternal(self, native_ids: List[str], idt=None) -> List[str]:
         result, missing = [], []
         for native_id in native_ids:
-            external_ids = reverse.get(native_id)
+            external_ids = self._externalValueCandidates(native_id, idt=idt)
             if external_ids:
                 result.extend(external_ids)
+            elif idt is not None and native_id in self._reverseMapping():
+                continue
             elif self.Args.UnmappedPolicy == "passthrough":
                 result.append(native_id)
             elif self.Args.UnmappedPolicy == "raise":
@@ -237,17 +248,21 @@ class IDMappingFactorTable(FactorTable):
         native_ids = self.SourceTable.getID(ifactor_name=ifactor_name, idt=idt)
         if self._QSArgs.IDMapping is None:
             return native_ids
-        return self._QSArgs.IDMapping.toExternal(native_ids)
+        return self._QSArgs.IDMapping.toExternal(native_ids, idt=idt)
 
     def getDateTime(self, ifactor_name=None, iid=None, start_dt=None, end_dt=None, **kwargs):
+        external_id = iid
         if (iid is not None) and (self._QSArgs.IDMapping is not None):
             request = self._QSArgs.IDMapping.resolve([iid])
             iid = request.external_to_native[0]
             if iid is None:
                 return []
-        return self.SourceTable.getDateTime(
+        dts = self.SourceTable.getDateTime(
             ifactor_name=ifactor_name, iid=iid, start_dt=start_dt, end_dt=end_dt, **kwargs
         )
+        if (mapping := self._QSArgs.IDMapping) is not None and external_id is not None:
+            return [idt for idt in dts if mapping.isValid(external_id, idt)]
+        return dts
 
     def __QS_prepareRawData__(self, factor_names, ids, dts, args={}):
         return None
@@ -263,6 +278,9 @@ class IDMappingFactorTable(FactorTable):
                 for external_id, native_id in zip(request.external_ids, request.external_to_native):
                     if (native_id is not None) and (native_id in native.columns):
                         external[external_id] = native[native_id]
+                        invalid_dts = [idt for idt in dts if not self._QSArgs.IDMapping.isValid(external_id, idt)]
+                        if invalid_dts:
+                            external.loc[invalid_dts, external_id] = float("nan")
                 result[factor_name] = external
         factor_types = self.SourceTable.getFactorMetaData(factor_names, key="DataType")
         for factor_name in factor_names:

@@ -127,6 +127,7 @@ class JYDBWindDBHKStockIDMapping(IDMapping):
         self._WindDB = winddb
         self._Mapping = None
         self._MappingInfo = None
+        self._Validity = None
         self._MappingID = None
         self._LoadLock = threading.Lock()
         super().__init__(args=args, **kwargs)
@@ -145,7 +146,7 @@ class JYDBWindDBHKStockIDMapping(IDMapping):
     def refresh(self):
         """Reload both source snapshots and recompute MappingID."""
         with self._LoadLock:
-            self._Mapping = self._MappingInfo = self._MappingID = None
+            self._Mapping = self._MappingInfo = self._Validity = self._MappingID = None
         self._load()
         self._QS_ID = None
         return self
@@ -153,6 +154,41 @@ class JYDBWindDBHKStockIDMapping(IDMapping):
     def _mapping(self) -> dict[str, str]:
         self._load()
         return self._Mapping
+
+    def isValid(self, external_id: str, idt) -> bool:
+        """按聚源港股上市日和退市日判断代码是否有效。
+
+        Args:
+            external_id: 聚源港股代码。
+            idt: 查询时点；None 表示不按日期筛选。
+
+        Returns:
+            上市日及之后、退市日之前为 True。
+        """
+        return self._isEligible(external_id, idt)
+
+    def _isEligible(self, external_id, idt, is_current=True, start_date=None) -> bool:
+        if idt is None:
+            return True
+        self._load()
+        validity = self._Validity.get(external_id)
+        if validity is None:
+            return True
+        date = idt.date() if isinstance(idt, dt.datetime) else idt
+        listed, delisted = validity
+        if start_date is not None:
+            start_date = start_date.date() if isinstance(start_date, dt.datetime) else start_date
+        if is_current:
+            return ((listed is None or listed <= (start_date or date)) and
+                    (delisted is None or date < delisted))
+        return ((listed is None or listed <= date) and
+                (start_date is None or delisted is None or start_date < delisted))
+
+    def _externalValueCandidates(self, native_id, idt=None) -> list[str]:
+        candidates = super()._externalValueCandidates(native_id, idt=idt)
+        if idt is None:
+            return candidates
+        return [external_id for external_id in candidates if self.isValid(external_id, idt)]
 
     @staticmethod
     def _clean(value):
@@ -281,12 +317,23 @@ class JYDBWindDBHKStockIDMapping(IDMapping):
             mapping = dict(info.loc[
                 info["windcode"].notna(), ["external_id", "windcode"]
             ].itertuples(index=False, name=None))
+            validity = {
+                row.external_id: (
+                    row.jy_listeddate if pd.notna(row.jy_listeddate) else None,
+                    row.jy_delistingdate if pd.notna(row.jy_delistingdate) else None,
+                )
+                for row in info.loc[info["windcode"].notna()].itertuples()
+            }
             self._Mapping = mapping
             self._MappingInfo = info
+            self._Validity = validity
             self._MappingID = dict2id({
                 "class": type(self).__module__ + "." + type(self).__qualname__,
                 "as_of_date": self.Args.AsOfDate,
                 "mapping": mapping,
+                "validity": {key: tuple(str(i) if i is not None else None for i in value)
+                             for key, value in validity.items()},
+                "validity_rule": "listed_inclusive_delisted_exclusive",
                 "unmapped_policy": self.Args.UnmappedPolicy,
             })
 
@@ -389,7 +436,7 @@ class JYDBWindDBFactorDB(IDMappingFactorDB):
     def MutualFundIDMapping(self) -> WindDBMutualFundIDMapping:
         return self._MutualFundIDMapping
 
-    def _restore_ids(self, native_ids):
+    def _restore_ids(self, native_ids, idt=None, is_current=True, start_date=None):
         mapping = self.IDMapping._mapping()
         reverse = {}
         for external_id, native_id in mapping.items():
@@ -397,8 +444,16 @@ class JYDBWindDBFactorDB(IDMappingFactorDB):
         result, missing = [], []
         for native_id in native_ids:
             external_ids = reverse.get(native_id)
+            mapped = bool(external_ids)
+            if external_ids and idt is not None:
+                external_ids = [
+                    external_id for external_id in external_ids
+                    if self.IDMapping._isEligible(external_id, idt, is_current, start_date)
+                ]
             if external_ids:
                 result.extend(external_ids)
+            elif mapped and idt is not None:
+                continue
             elif not str(native_id).upper().endswith(".HK"):
                 result.append(native_id)
             elif self.IDMapping.Args.UnmappedPolicy == "passthrough":
@@ -411,8 +466,16 @@ class JYDBWindDBFactorDB(IDMappingFactorDB):
             raise __QS_Error__(f"ID映射 '{self.IDMapping.Args.Name}' 无法反向映射 {len(missing)} 个ID: {sample}{suffix}")
         return result
 
-    def getStockID(self, *args, **kwargs):
-        return self._restore_ids(self.SourceFDB.getStockID(*args, **kwargs))
+    def getStockID(self, exchange=("SSE", "SZSE", "BSE"), date=None, is_current=True,
+                   start_date=None, **kwargs):
+        native_ids = self.SourceFDB.getStockID(
+            exchange=exchange, date=date, is_current=is_current,
+            start_date=start_date, **kwargs,
+        )
+        return self._restore_ids(
+            native_ids, idt=date or self.IDMapping.Args.AsOfDate,
+            is_current=is_current, start_date=start_date,
+        )
 
     def getMutualFundID(self, *args, **kwargs):
         return self._restore_ids(self.SourceFDB.getMutualFundID(*args, **kwargs))

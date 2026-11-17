@@ -180,6 +180,20 @@ class TestIDMappingFactorDB(unittest.TestCase):
 
 class TestJYDBWindDBHKStockIDMapping(unittest.TestCase):
 
+    @staticmethod
+    def make_migration_mapping(old_delisting="2026-06-30"):
+        jy_rows = [
+            (1, "08603", "KYG3313G1038", "2018-10-15", old_delisting, 51, "FAMEGLOW"),
+            (2, "03774", "KYG3313G1038", "2026-06-30", None, 51, "FAMEGLOW"),
+        ]
+        wind_rows = [
+            ("3774.HK", "3774", "KYG3313G1038", "20181015", None, "FAMEGLOW"),
+        ]
+        return JYDBWindDBHKStockIDMapping(
+            _FakeDB(jy_rows), _FakeDB(wind_rows),
+            args={"AsOfDate": dt.date(2026, 11, 17)},
+        )
+
     def setUp(self):
         self.jy_rows = [
             (1, "00001", "ISIN-A", "2000-01-01", None, 51, "ONE"),
@@ -236,6 +250,86 @@ class TestJYDBWindDBHKStockIDMapping(unittest.TestCase):
             args={"AsOfDate": dt.date(2026, 11, 14)},
         )
         self.assertNotEqual(first, changed.MappingID)
+
+    def test_migrated_factor_value_uses_effective_date(self):
+        mapping = self.make_migration_mapping()
+        self.assertEqual(mapping.toExternalValue("3774.HK", datetime(2026, 6, 29)), "08603.HK")
+        self.assertEqual(mapping.toExternalValue("3774.HK", datetime(2026, 6, 30)), "03774.HK")
+        self.assertEqual(mapping.toExternalValue(["3774.HK"], datetime(2026, 7, 1)), ["03774.HK"])
+        self.assertEqual(mapping.toExternal(["3774.HK"], idt=datetime(2017, 1, 1)), [])
+        with self.assertRaisesRegex(Exception, "多个反向映射"):
+            mapping.toExternalValue("3774.HK")
+
+    def test_effective_dates_affect_mapping_id_and_real_overlap_still_raises(self):
+        mapping = self.make_migration_mapping()
+        overlapping = self.make_migration_mapping(old_delisting="2026-07-01")
+        self.assertNotEqual(mapping.MappingID, overlapping.MappingID)
+        with self.assertRaisesRegex(Exception, "多个反向映射"):
+            overlapping.toExternalValue("3774.HK", datetime(2026, 6, 30))
+
+    def test_table_projection_and_id_queries_respect_migration_dates(self):
+        mapping = self.make_migration_mapping()
+        dates = [datetime(2026, 6, 29), datetime(2026, 6, 30), datetime(2026, 7, 1)]
+        with tempfile.TemporaryDirectory() as directory:
+            source = HDF5DB(args={"MainDir": directory}).connect()
+            try:
+                frame = pd.DataFrame({"3774.HK": [1.0, 2.0, 3.0]}, index=dates)
+                values = pd.DataFrame({"ETF": [["3774.HK"]] * 3}, index=dates)
+                source.writeData(Panel({"close": frame}), "prices")
+                source.writeData(Panel({"component": values}), "components")
+                database = IDMappingFactorDB(source, args={
+                    "IDMappingConfig": FactorDBIDMappingConfig(
+                        Tables={"prices": mapping},
+                        IDValueMappings={"components": {"component": mapping}},
+                    ),
+                })
+                prices = database.getTable("prices")
+                result = prices.readData(["close"], ["08603.HK", "03774.HK"], dates).iloc[0]
+                self.assertEqual(result.loc[dates[0], "08603.HK"], 1.0)
+                self.assertTrue(pd.isna(result.loc[dates[0], "03774.HK"]))
+                self.assertTrue(pd.isna(result.loc[dates[1], "08603.HK"]))
+                self.assertEqual(result.loc[dates[1], "03774.HK"], 2.0)
+                self.assertEqual(prices.getID(idt=dates[0]), ["08603.HK"])
+                self.assertEqual(prices.getID(idt=dates[1]), ["03774.HK"])
+                self.assertEqual(prices.getDateTime(iid="08603.HK"), dates[:1])
+                self.assertEqual(prices.getDateTime(iid="03774.HK"), dates[1:])
+                component = database.getTable("components").readData(
+                    ["component"], ["ETF"], dates
+                ).iloc[0]
+                self.assertEqual(component.loc[dates[0], "ETF"], ["08603.HK"])
+                self.assertEqual(component.loc[dates[1], "ETF"], ["03774.HK"])
+                with FactorContext(DTRuler=dates, SectionIDs=["ETF"]), Engine(args={"IOConcurrentNum": 1}):
+                    engine_result = database.getTable("components").getFactor("component").readData(
+                        ["ETF"], dates
+                    )
+                self.assertEqual(engine_result.loc[dates[0], "ETF"], ["08603.HK"])
+                self.assertEqual(engine_result.loc[dates[1], "ETF"], ["03774.HK"])
+            finally:
+                source.disconnect()
+
+    def test_database_stock_ids_respect_current_and_historical_dates(self):
+        wind = _FakeWindFactorDB([
+            ("3774.HK", "3774", "KYG3313G1038", "20181015", None, "FAMEGLOW"),
+        ])
+        wind.getStockID = lambda *args, **kwargs: ["3774.HK"]
+        database = JYDBWindDBFactorDB(
+            jydb=_FakeDB([
+                (1, "08603", "KYG3313G1038", "2018-10-15", "2026-06-30", 51, "FAMEGLOW"),
+                (2, "03774", "KYG3313G1038", "2026-06-30", None, 51, "FAMEGLOW"),
+            ]),
+            winddb=wind,
+            as_of_date=dt.date(2026, 11, 17),
+        )
+        self.assertEqual(database.getStockID(exchange="HKEX", date=datetime(2026, 6, 29)), ["08603.HK"])
+        self.assertEqual(database.getStockID(exchange="HKEX", date=datetime(2026, 6, 30)), ["03774.HK"])
+        self.assertEqual(database.getStockID(exchange="HKEX", date=datetime(2026, 7, 1), is_current=False),
+                         ["08603.HK", "03774.HK"])
+        self.assertEqual(database.getStockID(exchange="HKEX", date=datetime(2026, 7, 1),
+                                             start_date=datetime(2026, 6, 29)), [])
+        self.assertEqual(database.getStockID(exchange="HKEX", date=datetime(2026, 7, 1),
+                                             start_date=datetime(2026, 7, 1), is_current=False),
+                         ["03774.HK"])
+        self.assertEqual(database.getStockID(exchange="HKEX", date=datetime(2017, 1, 1)), [])
 
     def test_factor_db_subclass_converts_database_level_id_methods(self):
         database = JYDBWindDBFactorDB(
