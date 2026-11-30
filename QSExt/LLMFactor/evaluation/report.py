@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 """报告数据准备模块。
 
-将评测算子的输出组织为 QSExt ReportGenerator 所需的 DataContext 格式，
-调用 LayoutRenderer 渲染生成 HTML/Markdown 评测报告。
+将评测算子的输出组织为具名结果映射，调用纯渲染入口生成报告。
 
 用法：
     from QSExt.LLMFactor.evaluation.report import generate_eval_report
@@ -18,20 +17,12 @@
 from __future__ import annotations
 
 import logging
-import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
 
 import pandas as pd
 
-# ReportGenerator 位于 D:\HST\QSExt，尚未集成到主 QSExt 包
-_HST_QSEXT = str(Path(r"D:\HST\QSExt"))
-if _HST_QSEXT not in sys.path:
-    sys.path.insert(0, _HST_QSEXT)
-
-from QSExt.ReportGenerator.core import DataContext
-from QSExt.ReportGenerator.layout import LayoutRenderer
-from QSExt.ReportGenerator.themes.base import Theme
+from QSExt.ReportGenerator import render_report
 
 from QSExt.LLMFactor.evaluation.config import EvalConfig
 from QSExt.LLMFactor.evaluation.decision import DecisionResult
@@ -57,11 +48,11 @@ def prepare_report_data(
     decision: DecisionResult,
     factor_name: str,
     config: Optional[EvalConfig] = None,
-) -> DataContext:
-    """将评测算子输出组织为 DataContext 格式。
+) -> dict[str, Any]:
+    """将评测算子输出组织为具名结果映射。
 
     将样本内/外的 BTReport output 合并，添加评分和决策数据，
-    构建 DataContext 供 LayoutRenderer 渲染。
+    添加评分、决策与页面元信息，供通用渲染器使用。
 
     Parameters
     ----------
@@ -80,8 +71,8 @@ def prepare_report_data(
 
     Returns
     -------
-    DataContext
-        组织好的数据上下文，可直接传给 LayoutRenderer
+    dict
+        具名结果及 ``meta`` 元信息。
     """
     report_cfg = _load_report_config()
 
@@ -93,27 +84,16 @@ def prepare_report_data(
         oos_key = f"OOS-{key}" if not key.startswith("OOS-") else key
         merged_output[oos_key] = value
 
-    # 创建 DataContext
-    ctx = DataContext(
-        output=merged_output,
-        factor_names=[factor_name],
-        config=report_cfg,
-    )
-
-    # 注入评分数据
-    ctx.set("custom", "scores", scores.to_dataframe())
-
-    # 注入决策数据（决策结果 + 检查详情）
-    ctx.set("custom", "decision", _decision_summary_to_df(decision))
-    ctx.set("custom", "decision_checks", decision.to_dataframe())
-
-    # 注入因子元信息
-    ctx.set("meta", "factor_name", factor_name)
+    merged_output["custom"] = {"scores": scores.to_dataframe(),
+                               "decision": _decision_summary_to_df(decision),
+                               "decision_checks": decision.to_dataframe()}
+    metadata = {"factor_names": [factor_name], "factor_name": factor_name,
+                "config": report_cfg}
     if config:
-        ctx.set("meta", "is_range", f"{config.in_sample_start} ~ {config.in_sample_end}")
-        ctx.set("meta", "oos_range", f"{config.oos_start} ~ {config.oos_end}")
-
-    return ctx
+        metadata["is_range"] = f"{config.in_sample_start} ~ {config.in_sample_end}"
+        metadata["oos_range"] = f"{config.oos_start} ~ {config.oos_end}"
+    merged_output["meta"] = metadata
+    return merged_output
 
 
 def generate_eval_report(
@@ -127,7 +107,7 @@ def generate_eval_report(
 ) -> str:
     """生成完整评测报告。
 
-    调用 QSExt LayoutRenderer 渲染报告。
+    调用 QSExt 具名结果渲染入口。
 
     Parameters
     ----------
@@ -153,20 +133,12 @@ def generate_eval_report(
     """
     report_cfg = _load_report_config()
 
-    # 构建 DataContext
-    ctx = prepare_report_data(
+    results = prepare_report_data(
         is_output, oos_output, scores, decision, factor_name, config,
     )
-
-    # 渲染
-    theme = Theme()
-    renderer = LayoutRenderer()
-    report_content = renderer.render(
-        report_config=report_cfg.get("report", {}),
-        data_ctx=ctx,
-        theme=theme,
-        fmt=fmt,
-    )
+    metadata = results.pop("meta")
+    report_content = render_report(results, report_cfg, metadata=metadata, fmt=fmt,
+                                   strict_sources=False)
 
     __QS_Logger__.info(f"评测报告已生成: {factor_name} ({fmt})")
     return report_content

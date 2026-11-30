@@ -1,7 +1,7 @@
 """扩展组件的部分绑定、资源服务和注册中心适配验收。"""
 import datetime as dt
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 import numpy as np
 import pandas as pd
@@ -15,7 +15,7 @@ from QuantStudio.Factor.FactorOperation import BoundFactorOperator
 from QuantStudio.Tools import DataPreprocessingFun
 from QSExt.Factor.FactorOperator import FFill, RollingCorr, RankStandardization, ZScoreStandardization, Orthogonalization
 from QSExt.MarketRegime.operators import ThresholdClassify, QuantileClassify
-from QSExt.ReportGenerator.scenarios.single_factor import SingleFactorReport
+from QSExt.ReportGenerator import GraphReport
 from QSExt.Graph.api import (
     RESOURCE_RESOLVER_KEY, Block, DefinitionRef, GraphDocument, Reference,
     ResourceDescriptor, ResourceReference, TypeDescriptor, DefinitionRegistry,
@@ -72,17 +72,18 @@ class TestGraphExtensions(unittest.TestCase):
         actual = factor.readData(ids=self.ids, dts=self.dts)
         pd.testing.assert_frame_equal(actual, expected)
 
-    def test_report_template_build_has_no_config_io(self):
-        with patch.object(SingleFactorReport, "_load_config", side_effect=AssertionError("构造阶段不能读取配置")):
-            template = SingleFactorReport.template(args={"FactorNames": ["alpha"]})
-            node = template.build()
-            self.assertEqual(node._factor_names, ["alpha"])
-            self.assertEqual(node.Dependencies.results, ())
-            registry = DefinitionRegistry()
-            registry.register_node("report.single", SingleFactorReport)
-            document = GraphDocument(blocks=[Block(id="report", definition=DefinitionRef(id="report.single"), operation="build")],
-                                     outputs={"main": Reference(block="report")})
-            self.assertIsInstance(compile_graph(document, registry).outputs["main"], SingleFactorReport)
+    def test_report_template_build_uses_explicit_layout(self):
+        values = {"SourceNames": ["alpha"], "Layout": {"sections": []}}
+        template = GraphReport.template(args=values, deps={"results": ()})
+        node = template.build()
+        self.assertEqual(node.Args.SourceNames, ("alpha",))
+        self.assertEqual(node.Dependencies.results, ())
+        registry = DefinitionRegistry()
+        registry.register_node("report.compose", GraphReport)
+        document = GraphDocument(blocks=[Block(id="report", definition=DefinitionRef(id="report.compose"),
+            operation="build", args=values, inputs={"results": {"kind": "collection", "items": []}})],
+            outputs={"main": Reference(block="report")})
+        self.assertIsInstance(compile_graph(document, registry).outputs["main"], GraphReport)
 
     def test_partial_evaluation_operators_have_public_declarations(self):
         from QSExt.LLMFactor.evaluation.operators.incremental_ic import CalcIncrementalIC
@@ -166,7 +167,7 @@ class TestGraphExtensions(unittest.TestCase):
 
     def test_projection_is_an_execution_node(self):
         registry = create_default_registry()
-        registry.register_node("test.projection_source", SingleFactorReport)
+        registry.register_node("test.projection_source", GraphReport)
         from QSExt.Graph.Nodes import SelectResult
         from QuantStudio.Core.Node import Node
 

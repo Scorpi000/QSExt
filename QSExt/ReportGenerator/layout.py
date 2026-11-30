@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """布局渲染器
 
-解释 YAML 中声明的报告布局，遍历节点树，从 DataContext 获取数据，
+解释报告布局，遍历节点树，从具名计算结果获取数据，
 实例化并驱动组件渲染，最终组装完整页面。
 """
 
@@ -17,14 +17,14 @@ class LayoutRenderer:
     为每个组件解析数据、实例化、渲染、组装页面。
     """
 
-    def render(self, report_config: dict, data_ctx: "DataContext",  # noqa: F821
+    def render(self, report_config: dict, data_ctx: Any,  # noqa: F821
                theme: "Theme", fmt: str = "html",
                global_params: dict = None) -> str:  # noqa: F821
         """渲染完整报告。
 
         Args:
             report_config: config.yaml 中 report 段落的 dict
-            data_ctx: 数据上下文
+            data_ctx: 具名结果查询对象
             theme: 主题
             fmt: 输出格式 ("html" | "markdown")
             global_params: 注入到所有组件 params 的全局参数（优先级低于 YAML 中的 params）
@@ -81,7 +81,7 @@ class LayoutRenderer:
             )
             return HtmlRenderer()
 
-    def _render_section_node(self, node: dict, data_ctx: "DataContext",  # noqa: F821
+    def _render_section_node(self, node: dict, data_ctx: Any,  # noqa: F821
                              theme: "Theme",  # noqa: F821
                              renderer: "ReportRenderer",
                              global_params: dict = None) -> str:  # noqa: F821
@@ -142,8 +142,8 @@ class LayoutRenderer:
             data = self._resolve_data(data_ref, data_ctx)
             return comp.render(data, params, theme, renderer)
 
-    def _resolve_data(self, data_ref: dict, data_ctx: "DataContext") -> Any:  # noqa: F821
-        """从 DataContext 解析数据。
+    def _resolve_data(self, data_ref: dict, data_ctx: Any) -> Any:  # noqa: F821
+        """从具名结果映射解析数据。
 
         YAML 格式：
             data:
@@ -153,16 +153,16 @@ class LayoutRenderer:
         if not data_ref:
             return None
         source = data_ref.get("source")
-        key = data_ref.get("key")
+        key = data_ref.get("path", data_ref.get("key"))
         if source:
             return data_ctx.get(source, key)
         return data_ref  # 直接传值
 
-    def _section_has_data(self, node: dict, data_ctx: "DataContext") -> bool:  # noqa: F821
+    def _section_has_data(self, node: dict, data_ctx: Any) -> bool:  # noqa: F821
         """检查一个布局节点是否有可用的数据。
 
         递归遍历节点的 children，只要有一个 child 的 data.source
-        在 DataContext 中存在且非空，即返回 True。
+        在具名结果映射中存在且非空，即返回 True。
         若节点本身没有 children，直接检查自身的 data 引用。
 
         特殊处理：data.source 为 "meta" 的引用始终视为有数据。
@@ -184,7 +184,7 @@ class LayoutRenderer:
         if source == "meta":
             return True
 
-        key = data_ref.get("key")
+        key = data_ref.get("path", data_ref.get("key"))
         data = data_ctx.get(source, key)
         if data is None:
             return False

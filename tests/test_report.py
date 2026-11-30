@@ -191,7 +191,7 @@ class TestPrepareReportData:
     """prepare_report_data 函数测试。"""
 
     def test_basic(self):
-        """基本功能：返回 DataContext，包含评分和决策。"""
+        """基本功能：返回具名结果映射，包含评分和决策。"""
         output = _make_full_output()
         scores = _make_scores()
         decision = _make_decision()
@@ -205,24 +205,24 @@ class TestPrepareReportData:
         )
 
         # 评分数据
-        scores_df = ctx.get("custom", "scores")
+        scores_df = ctx["custom"].get("scores")
         assert scores_df is not None
         assert isinstance(scores_df, pd.DataFrame)
         assert "综合评分" in scores_df.columns
 
         # 决策数据
-        decision_df = ctx.get("custom", "decision")
+        decision_df = ctx["custom"].get("decision")
         assert decision_df is not None
         assert "决策" in decision_df.columns
         assert decision_df["决策"].iloc[0] == "accepted"
 
         # 检查详情
-        checks_df = ctx.get("custom", "decision_checks")
+        checks_df = ctx["custom"].get("decision_checks")
         assert checks_df is not None
         assert "检查项" in checks_df.columns
 
     def test_data_sources_accessible(self):
-        """各数据源可通过 DataContext 访问。"""
+        """各数据源可通过具名结果映射访问。"""
         output = _make_full_output()
         ctx = prepare_report_data(
             is_output=output,
@@ -233,20 +233,20 @@ class TestPrepareReportData:
         )
 
         # IC 数据
-        ic_df = ctx.get("0-Rank IC 分析", "IC")
+        ic_df = ctx["0-Rank IC 分析"].get("IC")
         assert ic_df is not None
         assert not ic_df.empty
 
         # 增量 IC 数据
-        inc_stats = ctx.get("增量 IC 检验", "统计数据")
+        inc_stats = ctx["增量 IC 检验"].get("统计数据")
         assert inc_stats is not None
 
         # 规模分层数据
-        size_stats = ctx.get("规模分层 Alpha", "统计数据")
+        size_stats = ctx["规模分层 Alpha"].get("统计数据")
         assert size_stats is not None
 
         # 子期数据
-        sub_stats = ctx.get("子期稳健性", "统计数据")
+        sub_stats = ctx["子期稳健性"].get("统计数据")
         assert sub_stats is not None
 
     def test_oos_output_prefixed(self):
@@ -263,9 +263,9 @@ class TestPrepareReportData:
         )
 
         # 样本内数据存在
-        assert ctx.get("0-Rank IC 分析", "IC") is not None
+        assert ctx["0-Rank IC 分析"].get("IC") is not None
         # 样本外数据以 OOS- 前缀存在
-        assert ctx.get("OOS-0-Rank IC 分析", "IC") is not None
+        assert ctx["OOS-0-Rank IC 分析"].get("IC") is not None
 
     def test_empty_output(self):
         """空 output 不报错。"""
@@ -276,7 +276,7 @@ class TestPrepareReportData:
             decision=_make_decision(),
             factor_name="empty",
         )
-        assert ctx.get("custom", "scores") is not None
+        assert ctx["custom"].get("scores") is not None
 
 
 class TestGenerateEvalReport:
