@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__QS_BRINSON_TITLE__</title>
+<style>
+:root{color-scheme:light;--ink:#17263b;--muted:#536477;--paper:#f1f4f7;--line:#dce4ec;--card:#fff;--brand:#136b72;--tint:#eaf4f5;--negative:#126853;--positive:#a23640;--negative-tint:#e4f3ec;--positive-tint:#fae9e9;--portfolio-line:#36537c;--benchmark-line:#8493a6}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}h1,h2,h3,p{margin:0;text-wrap:pretty}h1{font-size:clamp(26px,4vw,42px);font-weight:650;line-height:1.24}h2{font-size:19px;line-height:1.4}h3{font-size:15px}button,input,select{font:inherit;color:inherit}button,summary,select{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brand);outline-offset:3px}button{background:none;border:0}button.link{padding:0;text-align:left;color:var(--brand)}button.link:hover{text-decoration:underline}.num,td:not(:first-child),.metrics strong,.month td{font-variant-numeric:tabular-nums}.positive{color:var(--positive)}.negative{color:var(--negative)}.muted{color:var(--muted)}.hidden,[hidden]{display:none!important}
+.shell{max-width:1480px;margin:auto;padding:0 clamp(16px,3vw,44px)}.mast{color:#f7fbff;background:#172b42;border-bottom:3px solid #55969b;padding:23px 0 27px}.mast .shell{display:flex;align-items:end;justify-content:space-between;gap:22px}.mast p{color:#c2d2e1;margin:0 0 7px;font-weight:550;font-size:13px}.mast .stamp{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}.dashboard{padding-top:20px;padding-bottom:38px}.card{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:18px 20px}.filters{display:flex;align-items:end;gap:10px 14px;flex-wrap:wrap;padding:14px 17px;margin-bottom:15px}.field{display:grid;gap:4px;color:var(--muted);font-size:12px}.field input,.field select,.control{border:1px solid #c9d5e0;border-radius:6px;padding:6px 8px;background:white;color:var(--ink);min-height:35px}.filters .range-status{margin-left:auto;font-size:12px}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}.metric{padding:13px 17px}.metric span{color:var(--muted);font-size:13px}.metric strong{display:block;line-height:1.2;font-size:clamp(22px,3vw,30px);font-weight:640;margin-top:5px}.metric.accent{background:#eef2f7;border-color:#cbd7e5}.hero-grid{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:12px}.panel-head{display:flex;align-items:start;justify-content:space-between;gap:8px 15px;margin-bottom:13px;flex-wrap:wrap}.panel-head small{color:var(--muted);font-size:12px}.legend{display:flex;gap:13px;font-size:12px;color:var(--muted)}.legend i{display:inline-block;width:13px;height:3px;margin-right:5px;vertical-align:middle;background:var(--portfolio-line)}.legend i.benchmark{background:var(--benchmark-line)}.plot{height:204px;position:relative}.plot canvas{display:block;width:100%;height:100%}
+.effects{display:grid;gap:10px}.bar-row{display:grid;grid-template-columns:100px minmax(50px,1fr) 83px;gap:10px;align-items:center}.bar-row strong{text-align:right}.track{height:12px;position:relative;background:#f0f3f6;border-radius:3px}.track::after{content:"";position:absolute;top:-2px;bottom:-2px;left:50%;border-left:1px solid #b0c0cd}.fill{position:absolute;top:1px;bottom:1px;border-radius:3px;background:var(--positive)}.fill.down{background:var(--negative)}.split{display:flex;gap:8px 13px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12px}.split b{font-variant-numeric:tabular-nums;font-weight:620}.split-label{font-weight:620;color:var(--muted)}
+.section{margin-top:18px}.workspace{display:grid;grid-template-columns:minmax(195px,0.25fr) minmax(0,1fr);gap:12px;align-items:start}.tree-card{padding:15px 11px;position:sticky;top:12px}.tree-card h2{padding:0 6px;margin-bottom:10px}.tree{display:grid;gap:3px;max-height:575px;overflow:auto;padding:3px}.tree button{text-align:left;border-radius:6px;padding:7px 8px;padding-left:calc(8px + min(var(--depth),6)*11px);overflow-wrap:anywhere}.tree button:hover,.tree button[aria-current]{color:var(--brand);background:var(--tint)}.tree button[aria-current]{font-weight:670}.path{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:7px}.branch-note{display:flex;gap:8px 19px;flex-wrap:wrap;margin:-3px 0 13px;color:var(--muted);font-size:12px}.branch-note strong{font-weight:640;font-variant-numeric:tabular-nums}.table-wrap{overflow:auto}.table-wrap.months{max-height:365px;overflow:auto}table{width:100%;border-collapse:separate;border-spacing:0;text-align:right;font-size:13px}thead th{position:sticky;top:0;z-index:1;background:#edf2f6;color:#40546b;text-align:right;font-size:12px;font-weight:650}td,th{padding:9px 10px;white-space:nowrap;border-bottom:1px solid #e8edf2}td:first-child,th:first-child{text-align:left}td:first-child{white-space:normal;min-width:145px;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#f8fafc}tbody tr:hover{background:#eef5f6}.root-column{background:rgba(226,240,242,.58);font-weight:620}.wide-table{min-width:1040px}.date-table td:first-child{min-width:90px}.heat.positive{background:var(--positive-tint)}.heat.negative{background:var(--negative-tint)}.below{display:grid;grid-template-columns:minmax(225px,.34fr) minmax(0,1fr);gap:12px;margin-top:12px}.signals{display:grid;gap:13px;margin-top:10px}.finding{border-top:1px solid var(--line);padding-top:10px}.finding:first-child{padding-top:1px;border:0}.finding p{font-size:13px;color:var(--muted);margin-top:3px}.empty{padding:14px 0;color:var(--muted)}.foot{font-size:13px;color:var(--muted)}.foot ul{padding-left:21px;margin:9px 0 0}.foot li+li{margin-top:4px}
+.workspace>div{min-width:0}#comparison{margin:0 0 12px}
+@media(max-width:1080px){.workspace{grid-template-columns:190px minmax(0,1fr)}.below{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.workspace,.hero-grid{grid-template-columns:minmax(0,1fr)}.tree-card{position:static}.tree{max-height:220px}.mast .shell{align-items:start;flex-direction:column;gap:7px}.mast .stamp{white-space:normal}.filters .range-status{width:100%;margin:0}}
+@media(max-width:430px){.shell{padding-left:10px;padding-right:10px}.card{padding:12px 10px}.tree-card{padding:10px}.metrics{gap:5px}.metric strong{font-size:19px}.metric span{font-size:12px}.plot{height:180px}.bar-row{grid-template-columns:79px minmax(40px,1fr) 72px;gap:5px}}
+</style>
+</head>
+<body>
+<header class="mast"><div class="shell"><div><p>__QS_BRINSON_TITLE__</p><h1 id="title"></h1></div><p class="stamp" id="coverage"></p></div></header>
+<main class="shell dashboard">
+  <section class="filters card" aria-label="报告筛选">
+    <label class="field" id="strategy-field">策略<select id="strategy"></select></label>
+    <label class="field">区间<select id="preset"></select></label>
+    <label class="field">收益日期起<input id="date-from" type="date"></label>
+    <label class="field">收益日期止<input id="date-to" type="date"></label>
+    <p class="range-status muted" id="range-status" aria-live="polite"></p>
+  </section>
+  <section id="comparison" class="section card" hidden><div class="panel-head"><h2>策略对比</h2><small>收益与效应按各策略实际覆盖的区间计算</small></div><div class="table-wrap" id="comparison-table"></div></section>
+  <div id="report-content">
+    <section class="metrics" id="metrics" aria-label="母组合收益"></section>
+    <div class="hero-grid">
+      <section class="card"><div class="panel-head"><h2>母组合收益走势</h2><div class="legend"><span><i></i>组合</span><span><i class="benchmark"></i>基准</span></div></div><div class="plot"><canvas id="nav" role="img" aria-label="组合与基准的累计收益走势"></canvas></div></section>
+      <section class="card"><div class="panel-head"><h2>母组合归因</h2><small>所选区间</small></div><div class="effects" id="root-bars"></div><div class="split" id="root-expanded"></div></section>
+    </div>
+    <div class="workspace section">
+      <aside class="card tree-card"><h2>组合层级</h2><nav class="tree" id="tree" aria-label="组合层级"></nav></aside>
+      <div>
+        <section class="card" id="branch">
+          <nav class="path" id="path" aria-label="当前层级路径"></nav>
+          <div class="panel-head"><h2 id="branch-title"></h2><label class="field">排序<select id="sort"><option value="impact">母组合贡献从低到高</option><option value="local">本层超额从低到高</option><option value="weight">组合权重从高到低</option></select></label></div>
+          <div class="branch-note" id="branch-note"></div><div class="table-wrap" id="branch-table"></div>
+        </section>
+        <div class="below">
+          <section class="card"><h2>归因线索</h2><div class="signals" id="signals"></div></section>
+          <section class="card"><div class="panel-head"><h2>本层月度归因</h2><small>点击月份查看对应区间</small></div><div class="table-wrap months" id="months"></div></section>
+        </div>
+      </div>
+    </div>
+  </div>
+  <section id="no-data" class="card empty" hidden>所选区间内没有该策略的收益数据。</section>
+  <details class="section card foot"><summary>数据与归因口径</summary><ul id="notes"></ul></details>
+</main>
+<script type="application/json" id="brinson-data">__QS_BRINSON_DATA__</script>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const data = JSON.parse($("brinson-data").textContent);
+  const strategies = data.strategies;
+  const epsilon = .00005;
+  const effectLabels = ["配置效应", "选择效应", "交互效应"];
+  const sum = values => values.reduce((total, value) => total + value, 0);
+  const esc = value => String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  const sign = value => value >= epsilon ? "positive" : value <= -epsilon ? "negative" : "";
+  const percent = (value, signed = false) => `${signed && value >= epsilon ? "+" : ""}${(100 * (Math.abs(value) < epsilon ? 0 : value)).toFixed(2)}%`;
+  const effectCell = value => `<td class="${sign(value)}">${percent(value,true)}</td>`;
+  const name = (strategy, node) => strategy.nodes[node][1];
+  const carinoSlope = (portfolio, benchmark) => {
+    const difference = portfolio - benchmark;
+    return difference === 0 ? 1 / (1 + benchmark) : Math.log1p(difference / (1 + benchmark)) / difference;
+  };
+  const compound = rows => rows.reduce(([p, b], row) => [p * (1 + row[2]), b * (1 + row[3])], [1, 1]).map(value => value - 1);
+  for (const strategy of strategies) {
+    strategy.returnsByNode = strategy.nodes.map(() => []);
+    strategy.effectsByNode = strategy.nodes.map(() => []);
+    strategy.returns.forEach(row => strategy.returnsByNode[row[1]].push(row));
+    strategy.effects.forEach(row => strategy.effectsByNode[row[1]].push(row));
+    strategy.fullSlopes = strategy.returnsByNode.map(rows => rows.length ? carinoSlope(...compound(rows)) : null);
+    strategy.parents = strategy.nodes.map(([parent]) => parent);
+    strategy.depth = strategy.parents.map(parent => {
+      let depth = 0;
+      for (let node = parent; node !== null; node = strategy.parents[node]) depth++;
+      return depth;
+    });
+  }
+
+  const allFrom = strategies.map(value => value.dates[0]).sort();
+  const allTo = strategies.map(value => value.dates.at(-1)).sort();
+  const common = [allFrom.at(-1), allTo[0]];
+  const hasCommon = common[0] <= common[1];
+  const fullRange = hasCommon ? common : [allFrom[0],allTo.at(-1)];
+  const years = [...new Set(strategies.flatMap(strategy => strategy.dates.map(date => date.slice(0, 4))))].sort().reverse();
+  const state = {strategy: 0, node: 0, sort: "impact", from: "", to: ""};
+  let currentRoot = null;
+
+  function dateSpan(strategy, from, to) {
+    const first = strategy.dates.findIndex(date => date >= from);
+    let last = strategy.dates.length - 1;
+    while (last >= 0 && strategy.dates[last] > to) last--;
+    return first >= 0 && last >= first ? [first, last] : null;
+  }
+
+  function summarize(strategy, node, span) {
+    if (!span) return null;
+    const [first, last] = span;
+    const includes = row => row[0] >= first && row[0] <= last;
+    const path = strategy.returnsByNode[node].filter(includes);
+    if (!path.length) return null;
+    const [portfolio, benchmark] = compound(path);
+    const localScale = strategy.fullSlopes[node] / carinoSlope(portfolio, benchmark);
+    const rootPath = node === 0 ? path : strategy.returnsByNode[0].slice(first, last + 1);
+    const rootScale = strategy.fullSlopes[0] / carinoSlope(...compound(rootPath));
+    const byChild = new Map();
+    for (const row of strategy.effectsByNode[node]) {
+      if (!includes(row)) continue;
+      const [, , child, pWeight, bWeight, pr, br, allocation, selection, interaction, rootBranch, , , , basis] = row;
+      if (!byChild.has(child)) byChild.set(child, {child, pWeight:0, bWeight:0, pGrowth:1, bGrowth:1, days:0, effects:[0,0,0], impact:0, basis:0});
+      const item = byChild.get(child);
+      item.pWeight += pWeight / path.length;
+      item.bWeight += bWeight / path.length;
+      item.pGrowth *= 1 + pr;
+      item.bGrowth *= 1 + br;
+      item.days++;
+      item.effects[0] += allocation * localScale;
+      item.effects[1] += selection * localScale;
+      item.effects[2] += interaction * localScale;
+      item.impact += rootBranch * rootScale;
+      item.basis += basis * rootScale;
+    }
+    const children = [...byChild.values()];
+    const effects = effectLabels.map((_, pos) => sum(children.map(child => child.effects[pos])));
+    return {portfolio, benchmark, excess:portfolio - benchmark, effects, children, path, rootScale,
+            from:strategy.starts[path[0][0]], to:strategy.dates[path.at(-1)[0]]};
+  }
+
+  function drawNav() {
+    if (!currentRoot) return;
+    const {strategy, summary} = currentRoot;
+    const canvas = $("nav");
+    const width = canvas.clientWidth, height = canvas.clientHeight;
+    if (!width || !height) return;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(ratio, ratio);
+    const margin = {left:49, right:12, top:10, bottom:28};
+    const xy = [[0, 0]];
+    for (const [, , p, b] of summary.path) {
+      const [lastP, lastB] = xy.at(-1);
+      xy.push([(1 + lastP) * (1 + p) - 1, (1 + lastB) * (1 + b) - 1]);
+    }
+    const values = xy.flat(), low = Math.min(...values), high = Math.max(...values);
+    const pad = Math.max((high - low) * .10, .002);
+    const x = index => margin.left + (width - margin.left - margin.right) * index / (xy.length - 1);
+    const y = value => margin.top + (height - margin.top - margin.bottom) * (high + pad - value) / (high - low + 2 * pad);
+    ctx.font = '11px -apple-system, "PingFang SC", sans-serif';
+    ctx.fillStyle = "#536477";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (let tick = 0; tick < 5; tick++) {
+      const value = low - pad + (high - low + 2 * pad) * tick / 4;
+      ctx.strokeStyle = "#e5ebf0";
+      ctx.beginPath(); ctx.moveTo(margin.left, y(value)); ctx.lineTo(width - margin.right, y(value)); ctx.stroke();
+      ctx.fillText(`${(100 * value).toFixed(1)}%`, margin.left - 6, y(value));
+    }
+    const colors = getComputedStyle(document.documentElement);
+    for (const [column, color] of [[1,"--benchmark-line"],[0,"--portfolio-line"]]) {
+      ctx.strokeStyle = colors.getPropertyValue(color).trim();
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      xy.forEach((value, index) => index ? ctx.lineTo(x(index), y(value[column])) : ctx.moveTo(x(index), y(value[column])));
+      ctx.stroke();
+    }
+    const mid = Math.floor((xy.length - 1) / 2);
+    ctx.textBaseline = "top";
+    ctx.textAlign = "left";
+    ctx.fillText(summary.from, margin.left, height - 20);
+    ctx.textAlign = "right";
+    ctx.fillText(summary.to, width - margin.right, height - 20);
+    if (width > 390 && mid > 0) {
+      ctx.textAlign = "center";
+      ctx.fillText(strategy.dates[summary.path[mid - 1][0]], x(mid), height - 20);
+    }
+  }
+
+  function renderOverview(strategy, summary, span) {
+    $("metrics").innerHTML = [["组合收益",summary.portfolio],["基准收益",summary.benchmark],["总超额",summary.excess]]
+      .map(([label,value], index) => `<article class="card metric ${index === 2 ? "accent" : ""}"><span>${label}</span><strong class="${sign(value)}">${percent(value,index === 2)}</strong></article>`).join("");
+    const max = Math.max(epsilon, ...summary.effects.map(Math.abs));
+    $("root-bars").innerHTML = summary.effects.map((value,index) => {
+      const length = (50 * Math.abs(value) / max).toFixed(2);
+      const placement = value < 0 ? "right:50%" : "left:50%";
+      return `<div class="bar-row"><span>${effectLabels[index]}</span><div class="track" aria-hidden="true"><span class="fill ${value < 0 ? "down" : ""}" style="${placement};width:${length}%"></span></div><strong class="num ${sign(value)}">${percent(value,true)}</strong></div>`;
+    }).join("");
+    const expanded = [0,0,0,0];
+    for (const row of strategy.effects) {
+      if (row[0] < span[0] || row[0] > span[1]) continue;
+      expanded.forEach((_, index) => expanded[index] += row[11 + index] * summary.rootScale);
+    }
+    $("root-expanded").innerHTML = `<span class="split-label">逐层展开</span>${["配置", "选择", "交互", "基准差异"].map((label,index) =>
+      `<span>${label} <b class="${sign(expanded[index])}">${percent(expanded[index],true)}</b></span>`).join("")}`;
+    currentRoot = {strategy, summary};
+    drawNav();
+  }
+
+  const branchButton = (strategy, node) => `<button type="button" class="link" data-node="${node}">${esc(name(strategy,node))}</button>`;
+  function renderBranch(strategy, summary) {
+    $("tree").innerHTML = strategy.nodes.map((_, node) => strategy.effectsByNode[node].length ?
+      `<button type="button" data-node="${node}" style="--depth:${strategy.depth[node]}"${node === state.node ? ' aria-current="location"' : ""}>${esc(name(strategy,node))}</button>` : "").join("");
+    const ancestors = [];
+    for (let node = state.node; node !== null; node = strategy.parents[node]) ancestors.unshift(node);
+    $("path").innerHTML = ancestors.map(node => node === state.node ? esc(name(strategy,node)) : branchButton(strategy,node)).join("<span aria-hidden='true'>›</span>");
+    $("branch-title").textContent = `${name(strategy,state.node)} · 下级归因`;
+    $("branch-note").innerHTML = summary ? `区间 ${summary.from} — ${summary.to} · ${summary.path.length} 期 <span>组合 <strong class="${sign(summary.portfolio)}">${percent(summary.portfolio)}</strong></span><span>基准 <strong class="${sign(summary.benchmark)}">${percent(summary.benchmark)}</strong></span><span>本层超额 <strong class="${sign(summary.excess)}">${percent(summary.excess,true)}</strong></span>` : "";
+    if (!summary) {
+      $("branch-table").innerHTML = '<p class="empty">所选区间内没有本层归因数据。</p>';
+      return;
+    }
+    const order = {impact:(a,b)=>a.impact-b.impact,local:(a,b)=>sum(a.effects)-sum(b.effects),weight:(a,b)=>b.pWeight-a.pWeight};
+    const children = [...summary.children].sort(order[state.sort]);
+    const showBasis = children.some(child => Math.abs(child.basis) >= epsilon);
+    $("branch-table").innerHTML = `<table class="wide-table"><thead><tr><th scope="col">下级节点</th><th scope="col" class="root-column">母组合贡献</th><th scope="col">组合权重</th><th scope="col">基准权重</th><th scope="col">主动权重</th><th scope="col">组合收益</th><th scope="col">基准收益</th><th scope="col">配置</th><th scope="col">选择</th><th scope="col">交互</th><th scope="col">本层超额</th>${showBasis ? '<th scope="col">其中基准差异</th>' : ""}</tr></thead><tbody>${children.map(child => {
+      const item = strategy.effectsByNode[child.child].length ? branchButton(strategy,child.child) : esc(name(strategy,child.child));
+      return `<tr><td>${item}</td><td class="root-column ${sign(child.impact)}">${percent(child.impact,true)}</td><td>${percent(child.pWeight)}</td><td>${percent(child.bWeight)}</td>${effectCell(child.pWeight-child.bWeight)}<td class="${sign(child.pGrowth-1)}" title="覆盖 ${child.days} 期">${percent(child.pGrowth-1)}</td><td class="${sign(child.bGrowth-1)}" title="覆盖 ${child.days} 期">${percent(child.bGrowth-1)}</td>${child.effects.map(effectCell).join("")}${effectCell(sum(child.effects))}${showBasis ? effectCell(child.basis) : ""}</tr>`;
+    }).join("")}</tbody></table>`;
+  }
+
+  function monthly(strategy, span) {
+    const periods = new Map();
+    for (let index = span[0]; index <= span[1]; index++) {
+      const month = strategy.dates[index].slice(0,7);
+      if (!periods.has(month)) periods.set(month,[index,index]);
+      periods.get(month)[1] = index;
+    }
+    return [...periods].map(([month, interval]) => ({month, from:strategy.dates[interval[0]],
+      to:strategy.dates[interval[1]], summary:summarize(strategy, state.node, interval)}));
+  }
+
+  function renderDiagnostics(strategy, summary, months) {
+    const liveMonths = months.filter(value => value.summary);
+    $("months").innerHTML = liveMonths.length ? `<table class="date-table"><thead><tr><th scope="col">月份</th><th scope="col">配置</th><th scope="col">选择</th><th scope="col">交互</th><th scope="col">超额</th></tr></thead><tbody>${[...liveMonths].reverse().map(row =>
+      `<tr><td><button type="button" class="link num" data-from="${row.from}" data-to="${row.to}">${row.month}</button></td>${[...row.summary.effects,row.summary.excess].map(value => `<td class="heat ${sign(value)}">${percent(value,true)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : '<p class="empty">暂无月度归因。</p>';
+    const negative = summary ? summary.children.filter(child => child.impact <= -epsilon).sort((a,b) => a.impact-b.impact).slice(0,3) : [];
+    const findings = negative.map(child => {
+      const lowest = child.effects.indexOf(Math.min(...child.effects));
+      const label = strategy.effectsByNode[child.child].length ? branchButton(strategy,child.child) : esc(name(strategy,child.child));
+      const explanation = child.effects[lowest] < -epsilon ? `本层主要拖累来自${effectLabels[lowest]}` : "本层三项效应接近零";
+      return `<div class="finding"><h3>${label}</h3><p>母组合贡献 <strong class="negative">${percent(child.impact,true)}</strong>。${explanation}。</p></div>`;
+    });
+    const monthOrdinal = month => 12 * Number(month.slice(0,4)) + Number(month.slice(5,7));
+    let streak = {length:0};
+    for (let effect = 0; effect < effectLabels.length; effect++) {
+      let run = 0, previous = -Infinity;
+      for (const month of months) {
+        const ordinal = monthOrdinal(month.month);
+        if (!month.summary || month.summary.effects[effect] >= -epsilon) run = 0;
+        else run = ordinal === previous + 1 ? run + 1 : 1;
+        if (run > streak.length) streak = {length:run,effect,month};
+        previous = ordinal;
+      }
+    }
+    if (streak.length >= 2) findings.push(`<div class="finding"><h3>${effectLabels[streak.effect]}连续为负</h3><p>最长连续 ${streak.length} 个月，末月 <button type="button" class="link num" data-from="${streak.month.from}" data-to="${streak.month.to}">${streak.month.month}</button>。</p></div>`);
+    $("signals").innerHTML = findings.join("") || '<p class="empty">所选区间暂无负向贡献线索。</p>';
+  }
+
+  function renderComparison() {
+    $("comparison").hidden = strategies.length === 1;
+    if (strategies.length === 1) return;
+    $("comparison-table").innerHTML = `<table><thead><tr><th scope="col">策略</th><th scope="col">区间</th><th scope="col">组合收益</th><th scope="col">基准收益</th><th scope="col">配置</th><th scope="col">选择</th><th scope="col">交互</th><th scope="col">超额</th></tr></thead><tbody>${strategies.map((strategy,index) => {
+      const result = summarize(strategy,0,dateSpan(strategy,state.from,state.to));
+      const values = result ? `<td>${result.from} — ${result.to}</td><td class="${sign(result.portfolio)}">${percent(result.portfolio)}</td><td class="${sign(result.benchmark)}">${percent(result.benchmark)}</td>${[...result.effects,result.excess].map(effectCell).join("")}` : '<td colspan="7">所选区间无数据</td>';
+      return `<tr><td><button type="button" class="link" data-strategy="${index}">${esc(strategy.name)}</button></td>${values}</tr>`;
+    }).join("")}</tbody></table>`;
+  }
+
+  function render() {
+    const strategy = strategies[state.strategy];
+    const span = dateSpan(strategy, state.from, state.to);
+    $("title").textContent = strategy.name;
+    $("coverage").textContent = `${strategy.starts[0]} — ${strategy.dates.at(-1)} · ${strategy.dates.length} 期`;
+    $("range-status").textContent = span ? `实际覆盖 ${strategy.starts[span[0]]} — ${strategy.dates[span[1]]} · ${span[1]-span[0]+1} 期` : "";
+    $("report-content").hidden = !span;
+    $("no-data").hidden = !!span;
+    renderComparison();
+    if (!span) { currentRoot = null; return; }
+    const root = summarize(strategy,0,span);
+    const branch = state.node === 0 ? root : summarize(strategy,state.node,span);
+    renderOverview(strategy,root,span);
+    renderBranch(strategy,branch);
+    renderDiagnostics(strategy,branch,monthly(strategy,span));
+  }
+
+  function setRange(from, to) {
+    state.from = from; state.to = to;
+    $("date-from").value = from; $("date-to").value = to;
+    $("date-from").max = to; $("date-to").min = from;
+    render();
+  }
+
+  function selectStrategy(index) {
+    state.strategy = index;
+    state.node = 0;
+    $("strategy").value = index;
+    render();
+  }
+
+  $("strategy-field").hidden = strategies.length === 1;
+  $("strategy").innerHTML = strategies.map((strategy,index) => `<option value="${index}">${esc(strategy.name)}</option>`).join("");
+  const fullLabel = strategies.length > 1 && hasCommon ? "共同区间" : "全区间";
+  $("preset").innerHTML = `<option value="full">${fullLabel}</option><option value="custom">自定义</option>` + years.map(year => `<option value="${year}">${year} 年</option>`).join("");
+  $("date-from").min = allFrom[0]; $("date-to").max = allTo.at(-1);
+  $("strategy").addEventListener("change", event => selectStrategy(Number(event.target.value)));
+  $("preset").addEventListener("change", event => {
+    const preset = event.target.value;
+    if (preset === "custom") { $("date-from").focus(); return; }
+    if (preset === "full") setRange(...fullRange);
+    else setRange([`${preset}-01-01`,allFrom[0]].sort().at(-1),[`${preset}-12-31`,allTo.at(-1)].sort()[0]);
+  });
+  for (const field of ["date-from","date-to"]) $(field).addEventListener("change", () => {
+    const from = $("date-from").value, to = $("date-to").value;
+    if (!from || !to || from > to) { setRange(state.from,state.to); return; }
+    $("preset").value = "custom";
+    setRange(from,to);
+  });
+  $("sort").addEventListener("change", event => { state.sort = event.target.value; render(); });
+  document.querySelector("main").addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.hasAttribute("data-node")) {
+      state.node = Number(button.dataset.node);
+      render();
+      $("tree").querySelector('[aria-current="location"]').focus({preventScroll:true});
+    } else if (button.hasAttribute("data-strategy")) selectStrategy(Number(button.dataset.strategy));
+    else if (button.hasAttribute("data-from")) {
+      $("preset").value = "custom";
+      setRange(button.dataset.from,button.dataset.to);
+    }
+  });
+  const notes = [
+    "本层按 Brinson-Hood-Beebower 计算配置、选择与交互，并使用本层组合、基准收益做 Carino 链接。",
+    "母组合贡献采用累乘的实际期初权重折算，再用母组合收益链接。展开后以子层效应及基准差异解释父层的选择与交互。表中的基准差异按母组合口径展示，已计入该行母组合贡献。",
+    "权重按本层区间的期数平均，子项收益按该子项有记录的期间复利。总超额是组合与基准的收益率之差。红色表示正值，绿色表示负值。",
+    ...data.notes,
+  ];
+  $("notes").innerHTML = notes.map(note => `<li>${esc(note)}</li>`).join("");
+  new ResizeObserver(drawNav).observe($("nav").parentElement);
+  setRange(...fullRange);
+})();
+</script>
+</body>
+</html>

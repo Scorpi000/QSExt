@@ -9,6 +9,8 @@
     3. YAML 中使用 type: xxx
 """
 
+from __future__ import annotations
+
 from typing import Callable, Dict, Tuple
 
 import matplotlib
@@ -349,7 +351,12 @@ def _render_line_chart(data: pd.DataFrame, params: dict,
 # Plotly 图表生成函数
 # ============================================================
 
-import plotly.graph_objects as go
+try:
+    import plotly.graph_objects as go
+except ModuleNotFoundError as error:
+    if error.name != "plotly":
+        raise
+    go = None
 
 
 def _plotly_layout(fig: go.Figure, params: dict, theme: "Theme") -> None:
@@ -646,6 +653,8 @@ class Chart(Component):
                 f"> ⚠ 图表数据为空（类型: {chart_type}）"
             )
 
+        if engine == "plotly" and go is None:
+            raise ImportError("使用 Plotly 图表需要安装 plotly")
         fig = chart_func(data, params, theme)
 
         # 根据引擎选择渲染方法

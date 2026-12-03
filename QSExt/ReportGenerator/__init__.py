@@ -3,5 +3,6 @@
 from .core import register_reports_to_db
 from .composition import render_report
 from .graph import GraphReport
+from .scenarios.brinson import BrinsonAttributionReport
 
-__all__ = ["GraphReport", "render_report", "register_reports_to_db"]
+__all__ = ["GraphReport", "BrinsonAttributionReport", "render_report", "register_reports_to_db"]
