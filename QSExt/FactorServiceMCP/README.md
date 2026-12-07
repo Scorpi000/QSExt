@@ -5,10 +5,14 @@ QSWeb，也不直接访问 DBPool。
 
 ## 安装与配置
 
+在 QSExt 仓库根目录运行安装命令。项目要求 Python 3.12 或更新版本，`factor-mcp` 可选依赖固定使用 FastMCP 4.2.7。已有部署可在目标环境中重新执行安装命令升级。
+
 ```powershell
-pip install -e ".[factor-mcp]"
+python -m pip install -e ".[factor-mcp]"
 $env:QS_FACTOR_SERVICE_TOKEN = "FactorService 下游令牌"
 ```
+
+FastMCP 4.2.7 使用 MCP Python SDK 2.x，已验证可与固定 `mcp==2.3.0` 的 QSWeb MCP 共用 Python 环境。共用环境时，将 QSWeb 的后端和 MCP 依赖与 QSExt 的可选依赖交给 pip 一起解析。
 
 主要环境变量：
 

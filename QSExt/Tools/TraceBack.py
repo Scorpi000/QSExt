@@ -24,6 +24,7 @@ def filterWarnings():
     warnings.filterwarnings('ignore', 'An input array is constant; the correlation coefficient is not defined.')
     warnings.filterwarnings('ignore', 'An input array is nearly constant; the computed correlation coefficient may be inaccurate.')
     warnings.filterwarnings('ignore', 'divide by zero encountered in scalar divide')
+    warnings.filterwarnings('ignore', 'SingularMatrixWarning: The design matrix is rank-deficient. The model parameters are not uniquely determined.')
 
 # 捕获所有未处理异常
 def handle_exception(exc_type, exc_value, exc_traceback, log_file):

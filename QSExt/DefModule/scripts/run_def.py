@@ -100,15 +100,16 @@ def main(settings_path: str = "settings", use_proxy: bool = False, register_grap
         all_storers = []
         all_fwd = []
         all_init = []
+        workers = settings.workers
 
         for profile in profiles:
-            ids, section_ids = builder.resolve_ids_for(profile)
             di = builder.build_for_profile(profile, dts=dts, dtruler=dtruler)
 
-            if not ids:
+            if not di.IDs:
                 Logger.warning(f"IDs 为空，跳过该 profile")
                 continue
 
+            storer_count = len(all_storers)
             # 因子模块
             if profile.factor_modules and profile.collect_mode in ("factor", "both"):
                 factor_modules = builder.resolve_modules_for(profile.factor_modules, kind="factor")
@@ -142,12 +143,16 @@ def main(settings_path: str = "settings", use_proxy: bool = False, register_grap
                 all_fwd.extend(fwd_list)
                 all_init.extend(init_list)
 
+            if len(all_storers) > storer_count:
+                # 所有 Profile 共用一组进程，以最小截面为上限。
+                workers = min(workers, len(di.SectionIDs))
+
         if not all_storers:
             Logger.warning("没有 Storer 需要执行")
             return
 
         # 5. 一次性提交执行
-        _execute(settings, all_storers, all_fwd, all_init, dtruler)
+        _execute(settings, all_storers, all_fwd, all_init, dtruler, workers=workers)
 
     if register_graph:
         Logger.info("注册到图数据库...")
@@ -430,7 +435,7 @@ def _build_strategy_storers(settings, pool, di, modules, profile=None, dtruler=N
 # 执行引擎
 # ============================================================
 
-def _execute(settings, StorerList, fwd_data, init_data, dtruler):
+def _execute(settings, StorerList, fwd_data, init_data, dtruler, *, workers):
     """统一执行引擎（合并因子缓存和策略回测存储）"""
     cache_dir = settings.cache_dir
     if cache_dir:
@@ -439,8 +444,7 @@ def _execute(settings, StorerList, fwd_data, init_data, dtruler):
     else:
         task_cache_dir = None
 
-    workers = settings.workers
-    Logger.info(f"开始执行 — workers={workers}, Storer数={len(StorerList)}")
+    Logger.info(f"开始执行 — workers={workers}, 配置 workers={settings.workers}, Storer数={len(StorerList)}")
 
     PIDList = [f"0-{i}" for i in range(int(workers))] if workers > 0 else ["0"]
 
@@ -537,7 +541,7 @@ def _parse_args():
     parser.add_argument("--lookback", type=int, default=None, help="回溯天数")
     parser.add_argument("--dt-type", default=None, help="时点类型: 交易日 | 自然日")
     parser.add_argument("--dt-freq", default=None, help="时点频率 (如 1m, 2w)")
-    parser.add_argument("--workers", "-w", type=int, default=None, help="并发 worker 数")
+    parser.add_argument("--workers", "-w", type=int, default=None, help="并发 worker 数上限，0 表示单进程")
     parser.add_argument("--use-proxy", action="store_true", default=False, help="使用代理因子库")
     parser.add_argument("--register-graph", action="store_true", default=None, help="注册到图数据库")
 
